@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D Data Visualization</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        #login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 9999;
+        }
+
+        .login-box {
+            text-align: center;
+            padding: 60px;
+            border: 1px solid #ddd;
+            background: #fafafa;
+            border-radius: 8px;
+            color: #333;
+        }
+
+        .login-box h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .login-box p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        #app-container {
+            display: none;
+        }
+
+        #loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #333;
+            font-size: 18px;
+            display: none;
+            z-index: 10000;
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            background-color: #000000;
+            margin: 0px;
+            overflow: hidden;
+        }
+
+        a {
+            color: #8ff;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            color: #ffffff;
+            padding: 5px;
+            font-family: Monospace;
+            font-size: 13px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        #menu {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+        }
+
+		.element {
+			width: 120px;
+			height: 160px;
+			box-shadow: 0px 0px 12px rgba(0,255,255,0.5);
+			border: 1px solid rgba(127,255,255,0.25);
+			font-family: Helvetica, sans-serif;
+			text-align: center;
+			cursor: default;
+			overflow: hidden;
+		}
+
+		.element:hover {
+			box-shadow: 0px 0px 12px rgba(0,255,255,0.75);
+			border: 1px solid rgba(127,255,255,0.75);
+		}
+
+		.element .photo {
+			width: 90px;
+			height: 90px;
+			margin: 8px auto 4px;
+			border-radius: 4px;
+			background-size: cover;
+			background-position: center;
+			background-color: rgba(255,255,255,0.1);
+		}
+        .element .name {
+            font-weight: bold;
+            font-size: 10px;
+            color: #ffffff;
+            padding: 0 4px;
+            line-height: 1.1;
+            height: 22px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+		.element .details {
+			font-size: 9px;
+			color: #ffffff;
+			line-height: 1.2;
+			padding: 0 4px;
+			height: 24px;
+			overflow: hidden;
+			text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+		}
+        button {
+            color: rgba(127,255,255,0.75);
+            background: transparent;
+            outline: 1px solid rgba(127,255,255,0.75);
+            border: 0px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: rgba(0,255,255,0.5);
+        }
+
+        button:active {
+            color: #000000;
+            background-color: rgba(0,255,255,0.75);
+        }
+
+		.legend {
+			position: absolute;
+			bottom: 60px;
+			right: 20px;
+			background: rgba(0, 0, 0, 0.7);
+			padding: 15px;
+			border-radius: 4px;
+			font-size: 12px;
+			color: #fff;
+		}
+
+		.legend-item {
+			display: flex;
+			align-items: center;
+			margin: 5px 0;
+		}
+
+		.legend-color {
+			width: 30px;
+			height: 20px;
+			margin-right: 10px;
+			border-radius: 2px;
+		}
+    </style>
+</head>
+<body>
+    <div id="login-container">
+        <div class="login-box">
+            <h1>Sign In With Google</h1>
+            <p>Sign In to expolre a 3D data visualization</p>
+            <div id="buttonDiv"></div>
+        </div>
+    </div>
+
+    <div id="loading">Loading data from Google Sheets...</div>
+
+	<!-- Main App -->
+	<div id="app-container">
+		<div id="info">
+			3D Data Visualization
+			<button onclick="logout()" style="margin-left: 20px; font-size: 10px;">Logout</button>
+		</div>
+		<div id="container"></div>
+		<div id="menu">
+			<button id="table">TABLE</button>
+			<button id="sphere">SPHERE</button>
+			<button id="helix">HELIX</button>
+			<button id="grid">GRID</button>
+		</div>
+		
+		<div class="legend">
+			<div class="legend-item">
+				<div class="legend-color" style="background: #ff4444;"></div>
+				<span>Low (&lt; $100K)</span>
+			</div>
+			<div class="legend-item">
+				<div class="legend-color" style="background: #ff9944;"></div>
+				<span>Medium ($100K - $200K)</span>
+			</div>
+			<div class="legend-item">
+				<div class="legend-color" style="background: #44ff44;"></div>
+				<span>High (&gt; $200K)</span>
+			</div>
+		</div>
+	</div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script>
+        const GOOGLE_CLIENT_ID = '943765353043-k9q2bbjhvsrd70ff05rc34jvepohh2uh.apps.googleusercontent.com';
+
+        function initGoogleSignIn() {
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleCredentialResponse
+            });
+
+            google.accounts.id.renderButton(
+                document.getElementById('buttonDiv'),
+                { theme: 'outline', size: 'large' }
+            );
+        }
+
+		async function handleCredentialResponse(response) {
+			console.log('Login successful!');
+
+			localStorage.setItem('isLoggedIn', 'true');
+
+			document.getElementById('login-container').style.display = 'none';
+			document.getElementById('loading').style.display = 'block';
+			
+			// Load data from Google Sheets
+			const loaded = await window.loadDataFromSheets();
+			
+			if (loaded) {
+				document.getElementById('loading').style.display = 'none';
+				document.getElementById('app-container').style.display = 'block';
+
+				window.init();
+				window.animate();
+			} else {
+				document.getElementById('loading').style.display = 'none';
+				alert('Failed to load data. Please check your API key and Spreadsheet ID.');
+			}
+		}
+
+		async function checkLoginStatus() {
+			if (localStorage.getItem('isLoggedIn') === 'true') {
+				document.getElementById('login-container').style.display = 'none';
+				document.getElementById('loading').style.display = 'block';
+				
+				const loaded = await window.loadDataFromSheets();
+				
+				if (loaded) {
+					document.getElementById('loading').style.display = 'none';
+					document.getElementById('app-container').style.display = 'block';
+					
+					window.init();
+					window.animate();
+				} else {
+					localStorage.removeItem('isLoggedIn');
+					document.getElementById('loading').style.display = 'none';
+					document.getElementById('login-container').style.display = 'block';
+				}
+			}
+		}
+
+		function logout() {
+			localStorage.removeItem('isLoggedIn');
+			location.reload();
+		}
+
+		window.onload = function() {
+			initGoogleSignIn();
+			checkLoginStatus();
+		};
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import TWEEN from 'three/addons/libs/tween.module.js';
+        import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
+        import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+        const API_KEY = 'AIzaSyB-vJT1RR7jnyYn737cPq5s2vPmbYtS4P0';
+        const SPREADSHEET_ID = '1V4NoigWnFUHpvq-PgwBRRl1zSpxtm_3qdJfMvFbdPCM';
+		const RANGE = "'Data Template'!A2:F201";
+
+        let table = [];
+        let camera, scene, renderer;
+        let controls;
+
+        const objects = [];
+        const targets = { table: [], sphere: [], helix: [], grid: [] };
+
+		function getColorByNetWorth(netWorthStr) {
+			// Remove $ and commas, then parse to number
+			const value = parseFloat(netWorthStr.replace(/[$,]/g, ''));
+			
+			if (value < 100000) return '#ff4444';    
+			if (value < 200000) return '#ff9944';   
+			return '#44ff44';                        
+		}
+
+        window.loadDataFromSheets = async function() {
+            const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${RANGE}?key=${API_KEY}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.values) {
+                    table = [];
+                    data.values.forEach((row, index) => {
+                        const col = index % 20;
+                        const rowNum = Math.floor(index / 20);
+
+                        table.push(
+                            row[0] || '',   
+                            row[1] || '', 
+                            row[2] || '',
+                            row[3] || '',     
+                            row[4] || '',     
+                            row[5] || '',       
+                            col + 1,        
+                            rowNum + 1          
+                        );
+                    });
+
+                    console.log(`Loaded ${data.values.length} records from Google Sheets`);
+                    return true;
+                } else {
+                    console.error('No data found in sheet');
+                    return false;
+                }
+            } catch (error) {
+                console.error('Error loading from Sheets:', error);
+                return false;
+            }
+        };
+
+        window.init = function() {
+            camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 10000);
+            camera.position.z = 3000;
+
+            scene = new THREE.Scene();
+
+			for (let i = 0; i < table.length; i += 8) {
+				const element = document.createElement('div');
+				element.className = 'element';
+				
+				element.style.backgroundColor = getColorByNetWorth(table[i + 5]);
+
+				const photo = document.createElement('div');
+				photo.className = 'photo';
+				photo.style.backgroundImage = `url(${table[i + 1]})`;
+				element.appendChild(photo);
+
+				const name = document.createElement('div');
+				name.className = 'name';
+				name.textContent = table[i];
+				element.appendChild(name);
+
+				const details = document.createElement('div');
+				details.className = 'details';
+				details.innerHTML = table[i + 2] + 'y • ' + table[i + 3] + '<br>' + table[i + 4];
+				element.appendChild(details);
+
+                const objectCSS = new CSS3DObject(element);
+                objectCSS.position.x = Math.random() * 4000 - 2000;
+                objectCSS.position.y = Math.random() * 4000 - 2000;
+                objectCSS.position.z = Math.random() * 4000 - 2000;
+                scene.add(objectCSS);
+
+                objects.push(objectCSS);
+
+                // Table layout - 20x10 grid
+                const object = new THREE.Object3D();
+                object.position.x = (table[i + 6] * 140) - 1330;
+                object.position.y = -(table[i + 7] * 180) + 990;
+
+                targets.table.push(object);
+            }
+
+            // Sphere layout
+            const vector = new THREE.Vector3();
+
+            for (let i = 0, l = objects.length; i < l; i++) {
+                const phi = Math.acos(-1 + (2 * i) / l);
+                const theta = Math.sqrt(l * Math.PI) * phi;
+
+                const object = new THREE.Object3D();
+                object.position.setFromSphericalCoords(800, phi, theta);
+
+                vector.copy(object.position).multiplyScalar(2);
+                object.lookAt(vector);
+
+                targets.sphere.push(object);
+            }
+
+			const helixRadius = 900;
+			const helixHeight = 1400;
+
+			for (let i = 0, l = objects.length; i < l; i++) {
+				const theta = i * 0.175 + Math.PI;
+				const y = -(i * 8) + helixHeight;
+
+				const object = new THREE.Object3D();
+
+				if (i % 2 === 0) {
+					object.position.setFromCylindricalCoords(helixRadius, theta, y);
+				} else {
+					object.position.setFromCylindricalCoords(helixRadius, theta + Math.PI, y);
+				}
+
+				vector.x = object.position.x * 2;
+				vector.y = object.position.y;
+				vector.z = object.position.z * 2;
+
+				object.lookAt(vector);
+
+				targets.helix.push(object);
+			}
+
+			for (let i = 0; i < objects.length; i++) {
+				const object = new THREE.Object3D();
+
+				// Calculate 3D grid position
+				const x = i % 5;                   
+				const z = Math.floor((i / 5) % 10);  
+				const y = Math.floor(i / 50);   
+
+				object.position.x = (x * 400) - 800;
+				object.position.y = -(y * 400) + 600;
+				object.position.z = (z * 400) - 1800;
+
+				targets.grid.push(object);
+			}
+
+            renderer = new CSS3DRenderer();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            controls = new TrackballControls(camera, renderer.domElement);
+            controls.minDistance = 500;
+            controls.maxDistance = 6000;
+            controls.addEventListener('change', render);
+
+            const buttonTable = document.getElementById('table');
+            buttonTable.addEventListener('click', function () {
+                transform(targets.table, 2000);
+            });
+
+            const buttonSphere = document.getElementById('sphere');
+            buttonSphere.addEventListener('click', function () {
+                transform(targets.sphere, 2000);
+            });
+
+            const buttonHelix = document.getElementById('helix');
+            buttonHelix.addEventListener('click', function () {
+                transform(targets.helix, 2000);
+            });
+
+            const buttonGrid = document.getElementById('grid');
+            buttonGrid.addEventListener('click', function () {
+                transform(targets.grid, 2000);
+            });
+
+            transform(targets.table, 2000);
+
+            window.addEventListener('resize', onWindowResize);
+        };
+
+        function transform(targets, duration) {
+            TWEEN.removeAll();
+
+            for (let i = 0; i < objects.length; i++) {
+                const object = objects[i];
+                const target = targets[i];
+
+                new TWEEN.Tween(object.position)
+                    .to({ x: target.position.x, y: target.position.y, z: target.position.z }, Math.random() * duration + duration)
+                    .easing(TWEEN.Easing.Exponential.InOut)
+                    .start();
+
+                new TWEEN.Tween(object.rotation)
+                    .to({ x: target.rotation.x, y: target.rotation.y, z: target.rotation.z }, Math.random() * duration + duration)
+                    .easing(TWEEN.Easing.Exponential.InOut)
+                    .start();
+            }
+
+            new TWEEN.Tween(this)
+                .to({}, duration * 2)
+                .onUpdate(render)
+                .start();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            render();
+        }
+
+        window.animate = function() {
+            requestAnimationFrame(window.animate);
+
+            TWEEN.update();
+
+            controls.update();
+        };
+
+        function render() {
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
